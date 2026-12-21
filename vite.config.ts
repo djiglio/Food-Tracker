@@ -10,6 +10,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
+      workbox: {
+        navigateFallbackDenylist: [/^\/__\/auth/, /^\/__\/firebase/],
+      },
       manifest: {
         name: 'Food Tracker',
         short_name: 'FoodTracker',

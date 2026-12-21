@@ -6,7 +6,14 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Clock, Database, Share, SlidersHorizontal, ChevronRight, Cloud, LogOut, Edit2, ArrowUp, ArrowDown, Trash2, Plus, AlertTriangle, Check, X } from 'lucide-react';
 import { exportAllData } from '@/core/export';
-import { loginWithGoogle, logoutGoogle, auth } from '@/services/firebase';
+import {
+  loginWithGoogle,
+  logoutGoogle,
+  auth,
+  listenToAuthStatus,
+  resolveAuthRedirect,
+  subscribeToAuthError,
+} from '@/services/firebase';
 import { MealTargetConfig, getMacroTargetForDate } from '@/core/metabolism';
 import { cn } from '@/core/utils';
 
@@ -17,13 +24,35 @@ export const ProfileDashboard: React.FC = () => {
   const resetProfile = useUserStore((state) => state.resetProfile);
   const navigate = useNavigate();
   const [user, setUser] = React.useState(auth.currentUser);
+  const [isAuthBusy, setIsAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [isEditingMeals, setIsEditingMeals] = useState(false);
   const [draftMeals, setDraftMeals] = useState<{ id: string; name: string; percStr: string }[]>([]);
 
   React.useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((u: any) => setUser(u));
-    return () => unsubscribe();
+    let isMounted = true;
+    setIsAuthBusy(true);
+    resolveAuthRedirect().finally(() => {
+      if (isMounted) setIsAuthBusy(false);
+    });
+
+    const unsubscribeAuth = listenToAuthStatus((u) => setUser(u));
+    const unsubscribeErr = subscribeToAuthError((err) => setAuthError(err));
+    return () => {
+      isMounted = false;
+      unsubscribeAuth();
+      unsubscribeErr();
+    };
   }, []);
+
+  const handleGoogleLogin = async () => {
+    setIsAuthBusy(true);
+    try {
+      await loginWithGoogle();
+    } finally {
+      setIsAuthBusy(false);
+    }
+  };
 
   if (!profile) {
     return <Navigate to="/onboarding" replace />;
@@ -362,21 +391,32 @@ export const ProfileDashboard: React.FC = () => {
               </button>
 
               {!user ? (
-                <button 
-                  onClick={loginWithGoogle}
-                  className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/[0.02] transition-colors text-left active:scale-[0.99]"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-[#18181c] border border-white/[0.06] text-zinc-300 rounded-xl flex items-center justify-center">
-                      <Cloud size={16} strokeWidth={1.75} />
+                <div>
+                  <button
+                    onClick={handleGoogleLogin}
+                    disabled={isAuthBusy}
+                    className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/[0.02] transition-colors text-left active:scale-[0.99] disabled:opacity-60"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 bg-[#18181c] border border-white/[0.06] text-zinc-300 rounded-xl flex items-center justify-center">
+                        <Cloud size={16} strokeWidth={1.75} />
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-zinc-100">
+                          {isAuthBusy ? 'Accesso in corso...' : 'Accedi con Google'}
+                        </div>
+                        <div className="text-xs text-zinc-500">Sincronizzazione cloud automatica</div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="text-sm font-medium text-zinc-100">Accedi con Google</div>
-                      <div className="text-xs text-zinc-500">Sincronizzazione cloud automatica</div>
+                    <ChevronRight size={15} strokeWidth={1.75} className="text-zinc-500" />
+                  </button>
+                  {authError && (
+                    <div className="mx-4 mb-3 bg-rose-500/10 border border-rose-500/20 p-3 rounded-xl flex gap-2 items-start text-xs text-rose-300">
+                      <AlertTriangle size={15} strokeWidth={1.75} className="text-rose-400 shrink-0 mt-0.5" />
+                      <p>{authError}</p>
                     </div>
-                  </div>
-                  <ChevronRight size={15} strokeWidth={1.75} className="text-zinc-500" />
-                </button>
+                  )}
+                </div>
               ) : (
                 <button 
                   onClick={logoutGoogle}

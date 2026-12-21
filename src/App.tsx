@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import { initDB } from './services/db';
 import { useUserStore } from './store/userStore';
-import { listenToAuthStatus } from './services/firebase';
+import { listenToAuthStatus, resolveAuthRedirect } from './services/firebase';
 import { downloadCloudToLocal, triggerDebouncedSync } from './services/sync';
 
 import Onboarding from './features/metabolic-engine/Onboarding';
@@ -34,6 +34,9 @@ const App: React.FC = () => {
         triggerDebouncedSync();
       }
     });
+
+    // Completa eventuale flusso OAuth da redirect (es. iOS PWA)
+    resolveAuthRedirect().catch(console.error);
 
     // Iscriviti allo stato di Firebase Auth
     const unsubscribeAuth = listenToAuthStatus(async (user) => {

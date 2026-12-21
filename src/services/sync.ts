@@ -82,6 +82,17 @@ export const downloadCloudToLocal = async () => {
   try {
     // 1. Profile
     const profileSnap = await getDoc(doc(firestore, `users/${uid}/data/profile`));
+    const foodsSnap = await getDocs(collection(firestore, `users/${uid}/foods`));
+    const historySnap = await getDocs(collection(firestore, `users/${uid}/history`));
+    const weightSnap = await getDocs(collection(firestore, `users/${uid}/weightLogs`));
+
+    if (!profileSnap.exists() && foodsSnap.empty && historySnap.empty && weightSnap.empty) {
+      if (useUserStore.getState().profile) {
+        await syncLocalToCloud();
+      }
+      return;
+    }
+
     if (profileSnap.exists()) {
       const data = profileSnap.data();
       if (data.profile) {
@@ -93,7 +104,6 @@ export const downloadCloudToLocal = async () => {
     }
 
     // 2. Foods
-    const foodsSnap = await getDocs(collection(firestore, `users/${uid}/foods`));
     const txFoods = db.transaction('foods', 'readwrite');
     for (const doc of foodsSnap.docs) {
       await txFoods.store.put(doc.data() as FoodEntity);
@@ -101,7 +111,6 @@ export const downloadCloudToLocal = async () => {
     await txFoods.done;
 
     // 3. History
-    const historySnap = await getDocs(collection(firestore, `users/${uid}/history`));
     const txHistory = db.transaction('history', 'readwrite');
     for (const doc of historySnap.docs) {
       await txHistory.store.put(doc.data() as DiaryDayRecord);
@@ -109,7 +118,6 @@ export const downloadCloudToLocal = async () => {
     await txHistory.done;
 
     // 4. Weight Logs
-    const weightSnap = await getDocs(collection(firestore, `users/${uid}/weightLogs`));
     const txWeight = db.transaction('weightLogs', 'readwrite');
     for (const doc of weightSnap.docs) {
       await txWeight.store.put(doc.data() as {date: string, weightKg: number});
