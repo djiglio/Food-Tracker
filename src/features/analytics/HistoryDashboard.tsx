@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { initDB } from '@/services/db';
 import { useUserStore } from '@/store/userStore';
-import { getMacroTargetForDate } from '@/core/metabolism';
+import { useBiometricsStore } from '@/store/biometricsStore';
+import { computeDynamicDailyMetabolism, getMacroTargetForDate } from '@/core/metabolism';
 import ComplianceCalendar, { ComplianceStatus, DaySummaryData } from './ComplianceCalendar';
 
 export const HistoryDashboard: React.FC = () => {
+  const profile = useUserStore(state => state.profile);
   const getActiveTarget = useUserStore(state => state.getActiveTarget);
+  const biometricLogs = useBiometricsStore(state => state.logs);
 
   const [complianceMap, setComplianceMap] = useState<Record<string, ComplianceStatus>>({});
   const [daySummaries, setDaySummaries] = useState<Record<string, DaySummaryData>>({});
@@ -25,7 +28,16 @@ export const HistoryDashboard: React.FC = () => {
       // 1. Calcoliamo la mappa di compliance e i riepiloghi per tutto lo storico
       allHistory.forEach(record => {
         const activeTarget = getActiveTarget(record.date);
-        const targetKcal = activeTarget ? getMacroTargetForDate(activeTarget, record.date).kcal : 2000;
+        const targetKcal = activeTarget
+          ? profile
+            ? computeDynamicDailyMetabolism({
+                profile,
+                activeTarget,
+                dateStr: record.date,
+                biometricLogs,
+              }).target.kcal
+            : getMacroTargetForDate(activeTarget, record.date).kcal
+          : 2000;
         
         let consumedKcal = 0;
         let consumedPro = 0;
@@ -92,7 +104,7 @@ export const HistoryDashboard: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [biometricLogs, profile]);
 
   return (
     <div className="flex flex-col pb-8">

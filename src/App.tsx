@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import { initDB } from './services/db';
 import { useUserStore } from './store/userStore';
+import { useBiometricsStore } from './store/biometricsStore';
 import { listenToAuthStatus, resolveAuthRedirect } from './services/firebase';
 import { downloadCloudToLocal, triggerDebouncedSync } from './services/sync';
 
@@ -26,7 +27,9 @@ const App: React.FC = () => {
   const profile = useUserStore((state) => state.profile);
 
   useEffect(() => {
-    initDB().catch(console.error);
+    initDB()
+      .then(() => useBiometricsStore.getState().loadLogs())
+      .catch(console.error);
 
     // Iscriviti ai cambiamenti dello userStore per triggerare il sync quando il profilo cambia
     const unsubscribeStore = useUserStore.subscribe((state, prevState) => {

@@ -1,7 +1,8 @@
 import { db as firestore, auth } from './firebase';
 import { doc, setDoc, getDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
-import { initDB, FoodEntity, DiaryDayRecord } from './db';
+import { initDB, FoodEntity, DiaryDayRecord, BiometricDailyLog } from './db';
 import { useUserStore } from '@/store/userStore';
+import { useBiometricsStore } from '@/store/biometricsStore';
 
 // We debounce the sync to avoid too many writes
 let syncTimeout: NodeJS.Timeout | null = null;
@@ -117,12 +118,14 @@ export const downloadCloudToLocal = async () => {
     }
     await txHistory.done;
 
-    // 4. Weight Logs
+    // 4. Weight / Biometric Logs
     const txWeight = db.transaction('weightLogs', 'readwrite');
-    for (const doc of weightSnap.docs) {
-      await txWeight.store.put(doc.data() as {date: string, weightKg: number});
+    for (const docSnap of weightSnap.docs) {
+      await txWeight.store.put(docSnap.data() as BiometricDailyLog);
     }
     await txWeight.done;
+
+    await useBiometricsStore.getState().loadLogs();
 
     console.log('[Cloud Download] Dati scaricati e salvati in locale');
   } catch (error) {

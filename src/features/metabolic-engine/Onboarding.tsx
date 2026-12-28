@@ -136,10 +136,12 @@ export const Onboarding: React.FC = () => {
       }));
 
       const today = new Date().toISOString().split('T')[0];
+      const baseTdee = calculateTDEE(finalProfile);
       const newTarget: TargetVersion = {
         id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
         effectiveFromDate: today,
         goal: derivedGoal,
+        goalKcalDelta: Math.round(targetKcal - baseTdee),
         dailyTarget,
         meals: finalMeals
       };

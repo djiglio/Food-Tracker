@@ -5,7 +5,8 @@ import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useUserStore } from '@/store/userStore';
 import { useDiaryStore } from '@/store/diaryStore';
-import { getMacroTargetForDate } from '@/core/metabolism';
+import { useBiometricsStore } from '@/store/biometricsStore';
+import { computeDynamicDailyMetabolism } from '@/core/metabolism';
 import { ChevronLeft, ChevronRight, Plus, Copy, Trash2, Calendar, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CustomNumpad from '@/components/ui/CustomNumpad';
@@ -22,6 +23,7 @@ export const DiaryDashboard: React.FC = () => {
   const navigate = useNavigate();
   const profile = useUserStore((state) => state.profile);
   const getActiveTarget = useUserStore((state) => state.getActiveTarget);
+  const biometricLogs = useBiometricsStore((state) => state.logs);
   
   const currentDate = useDiaryStore((state) => state.currentDate);
   const setCurrentDate = useDiaryStore((state) => state.setCurrentDate);
@@ -133,7 +135,13 @@ export const DiaryDashboard: React.FC = () => {
   }
 
   const { meals } = activeTarget;
-  const dailyTarget = getMacroTargetForDate(activeTarget, currentDate);
+  const metabolism = computeDynamicDailyMetabolism({
+    profile,
+    activeTarget,
+    dateStr: currentDate,
+    biometricLogs,
+  });
+  const dailyTarget = metabolism.target;
 
   // --- Rendering ---
   return (
@@ -184,11 +192,24 @@ export const DiaryDashboard: React.FC = () => {
           <CardContent className="p-5">
             <div className="flex justify-between items-end pb-5 mb-5 border-b border-white/[0.05]">
               <div>
-                <div className="text-[13px] font-medium text-zinc-400 tracking-tight mb-1">Calorie consumate</div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-[13px] font-medium text-zinc-400 tracking-tight">Calorie consumate</span>
+                  {metabolism.isDynamic && (
+                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                      Dinamico
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-baseline gap-1.5 tabular-nums">
                   <span className="text-4xl font-semibold tracking-tight text-zinc-100">{Math.round(consumedKcal)}</span>
                   <span className="text-zinc-500 text-sm font-medium">/ {dailyTarget.kcal} kcal</span>
                 </div>
+                {metabolism.isDynamic && (
+                  <div className="text-[11px] text-zinc-500 mt-1 tabular-nums">
+                    BMR {metabolism.bmr} + Attive {metabolism.activeEnergyKcal}
+                    {metabolism.tefKcal > 0 ? ` + TEF ${metabolism.tefKcal}` : ''}
+                  </div>
+                )}
               </div>
               <div className="text-right tabular-nums">
                 <div className="text-[12px] font-medium text-zinc-500 mb-1">Rimanenti</div>

@@ -25,6 +25,17 @@ export interface DiaryDayRecord {
   meals: Record<string, MealRecord>; // e.g. { 'breakfast': { items: [] } }
 }
 
+export interface BiometricDailyLog {
+  date: string; // YYYY-MM-DD
+  weightKg?: number;
+  bodyFatPct?: number;
+  ffmKg?: number;
+  fmKg?: number;
+  activeEnergyKcal?: number;
+  source?: string;
+  updatedAt?: string;
+}
+
 interface FoodTrackerDB extends DBSchema {
   history: {
     key: string; // date
@@ -36,10 +47,7 @@ interface FoodTrackerDB extends DBSchema {
   };
   weightLogs: {
     key: string; // YYYY-MM-DD
-    value: {
-      date: string;
-      weightKg: number;
-    };
+    value: BiometricDailyLog;
   };
 }
 

@@ -4,7 +4,7 @@ import { useUserStore } from '@/store/userStore';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Clock, Database, Share, SlidersHorizontal, ChevronRight, Cloud, LogOut, Edit2, ArrowUp, ArrowDown, Trash2, Plus, AlertTriangle, Check, X } from 'lucide-react';
+import { Clock, Database, Share, SlidersHorizontal, ChevronRight, Cloud, LogOut, Edit2, ArrowUp, ArrowDown, Trash2, Plus, AlertTriangle, Check, X, Copy } from 'lucide-react';
 import { exportAllData } from '@/core/export';
 import {
   loginWithGoogle,
@@ -14,7 +14,9 @@ import {
   resolveAuthRedirect,
   subscribeToAuthError,
 } from '@/services/firebase';
-import { MealTargetConfig, getMacroTargetForDate } from '@/core/metabolism';
+import { MealTargetConfig, computeDynamicDailyMetabolism } from '@/core/metabolism';
+import { useBiometricsStore } from '@/store/biometricsStore';
+import DynamicMetabolismSection from './DynamicMetabolismSection';
 import { cn } from '@/core/utils';
 
 export const ProfileDashboard: React.FC = () => {
@@ -22,10 +24,12 @@ export const ProfileDashboard: React.FC = () => {
   const getActiveTarget = useUserStore((state) => state.getActiveTarget);
   const addTargetVersion = useUserStore((state) => state.addTargetVersion);
   const resetProfile = useUserStore((state) => state.resetProfile);
+  const biometricLogs = useBiometricsStore((state) => state.logs);
   const navigate = useNavigate();
   const [user, setUser] = React.useState(auth.currentUser);
   const [isAuthBusy, setIsAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [copiedUid, setCopiedUid] = useState(false);
   const [isEditingMeals, setIsEditingMeals] = useState(false);
   const [draftMeals, setDraftMeals] = useState<{ id: string; name: string; percStr: string }[]>([]);
 
@@ -72,7 +76,13 @@ export const ProfileDashboard: React.FC = () => {
   };
 
   const { meals, goal } = activeTarget;
-  const dailyTarget = getMacroTargetForDate(activeTarget, today);
+  const metabolism = computeDynamicDailyMetabolism({
+    profile,
+    activeTarget,
+    dateStr: today,
+    biometricLogs,
+  });
+  const dailyTarget = metabolism.target;
 
   const startEditingMeals = () => {
     setDraftMeals(
@@ -178,12 +188,24 @@ export const ProfileDashboard: React.FC = () => {
                 <span className="text-4xl font-semibold tracking-tight text-zinc-100">{dailyTarget.kcal}</span>
                 <span className="text-sm text-zinc-500 font-medium">kcal</span>
               </div>
+              <div className="text-[11px] text-zinc-500 mt-1">
+                {metabolism.isDynamic
+                  ? `TDEE ~${metabolism.estimatedTdee} · BMR ${metabolism.bmr} + Attive ${metabolism.activeEnergyKcal}${metabolism.tefKcal > 0 ? ` + TEF ${metabolism.tefKcal}` : ''}`
+                  : `BMR ${metabolism.bmr} · TDEE stimato ${metabolism.estimatedTdee} kcal`}
+              </div>
             </div>
             <span className="px-2.5 py-1 bg-[#18181c] text-xs font-medium text-zinc-300 rounded-lg border border-white/[0.06]">
               {goal === 'cut' ? 'Definizione' : goal === 'bulk' ? 'Massa' : 'Mantenimento'}
             </span>
           </CardContent>
         </Card>
+
+        <DynamicMetabolismSection
+          profile={profile}
+          activeTarget={activeTarget}
+          todayStr={today}
+          metabolism={metabolism}
+        />
 
         {/* Macronutrienti Split — Unified Matte Graphite + 6px Colored Dots */}
         <div>
@@ -418,21 +440,41 @@ export const ProfileDashboard: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <button 
-                  onClick={logoutGoogle}
-                  className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/[0.02] transition-colors text-left active:scale-[0.99]"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-xl flex items-center justify-center">
-                      <LogOut size={16} strokeWidth={1.75} />
+                <>
+                  <div className="flex items-center justify-between px-4 py-3 gap-3">
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-zinc-400">Firebase UID (per Comandi Rapidi)</div>
+                      <div className="text-xs text-zinc-200 font-mono truncate mt-0.5">{user.uid}</div>
                     </div>
-                    <div>
-                      <div className="text-sm font-medium text-zinc-100">Disconnetti account</div>
-                      <div className="text-xs text-zinc-500">{user.email}</div>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(user.uid);
+                        setCopiedUid(true);
+                        setTimeout(() => setCopiedUid(false), 2000);
+                      }}
+                      className="shrink-0 flex items-center gap-1 text-xs font-medium text-zinc-200 bg-[#18181c] border border-white/[0.06] px-2.5 py-1.5 rounded-lg active:scale-95"
+                    >
+                      {copiedUid ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                      {copiedUid ? 'Copiato' : 'Copia UID'}
+                    </button>
                   </div>
-                  <ChevronRight size={15} strokeWidth={1.75} className="text-zinc-500" />
-                </button>
+                  <button 
+                    onClick={logoutGoogle}
+                    className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/[0.02] transition-colors text-left active:scale-[0.99]"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-xl flex items-center justify-center">
+                        <LogOut size={16} strokeWidth={1.75} />
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-zinc-100">Disconnetti account</div>
+                        <div className="text-xs text-zinc-500">{user.email}</div>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} strokeWidth={1.75} className="text-zinc-500" />
+                  </button>
+                </>
               )}
             </CardContent>
           </Card>

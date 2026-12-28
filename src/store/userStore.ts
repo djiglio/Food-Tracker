@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware';
 import { 
   UserMetabolicProfile, 
   TargetVersion, 
+  DynamicEnergyConfig,
+  DEFAULT_DYNAMIC_CONFIG,
   calculateBMR, 
   calculateTDEE 
 } from '@/core/metabolism';
@@ -17,6 +19,7 @@ interface UserState {
   
   // Actions
   setProfile: (profile: UserMetabolicProfile) => void;
+  updateDynamicConfig: (patch: Partial<DynamicEnergyConfig>) => void;
   addTargetVersion: (version: TargetVersion) => void;
   getActiveTarget: (date: string) => TargetVersion | null;
   resetProfile: () => void;
@@ -34,6 +37,22 @@ export const useUserStore = create<UserState>()(
         const bmr = calculateBMR(profile);
         const tdee = calculateTDEE(profile);
         set({ profile, bmr, tdee });
+      },
+
+      updateDynamicConfig: (patch) => {
+        const current = get().profile;
+        if (!current) return;
+        const nextProfile: UserMetabolicProfile = {
+          ...current,
+          dynamicConfig: {
+            ...DEFAULT_DYNAMIC_CONFIG,
+            ...(current.dynamicConfig || {}),
+            ...patch,
+          },
+        };
+        const bmr = calculateBMR(nextProfile);
+        const tdee = calculateTDEE(nextProfile);
+        set({ profile: nextProfile, bmr, tdee });
       },
       
       addTargetVersion: (version) => {

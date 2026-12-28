@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       workbox: {
-        navigateFallbackDenylist: [/^\/__\/auth/, /^\/__\/firebase/],
+        navigateFallbackDenylist: [/^\/__\/auth/, /^\/__\/firebase/, /^\/api\//],
       },
       manifest: {
         name: 'Food Tracker',
