@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import {
-  Activity,
   ChevronDown,
   ChevronUp,
   Check,
@@ -144,47 +142,33 @@ export const DynamicMetabolismSection: React.FC<DynamicMetabolismSectionProps> =
   const { smoothed } = metabolism;
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between px-1">
-        <h3 className="text-xs font-medium text-zinc-500">Motore metabolico dinamico</h3>
-        <span className="text-[11px] text-zinc-500 tabular-nums">
-          {biometricLogs.length} {biometricLogs.length === 1 ? 'giorno' : 'giorni'} in archivio
-        </span>
-      </div>
-
-      <Card>
-        <CardContent className="p-4 space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#18181c] border border-white/[0.06] flex items-center justify-center text-zinc-300 shrink-0">
-                <Activity size={17} strokeWidth={1.75} />
-              </div>
-              <div>
-                <div className="text-sm font-medium text-zinc-100">Calcolo dinamico (Müller + Salute)</div>
-                <div className="text-xs text-zinc-500">
-                  {config.enabled
-                    ? `${MODEL_LABELS[metabolism.bmrModelUsed]} · media ${config.bmrWindowDays}gg`
-                    : 'Disattivato · usa target statico'}
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleToggleDynamic}
-              aria-label="Attiva calcolo dinamico"
-              className={cn(
-                'w-11 h-6 rounded-full transition-colors relative shrink-0',
-                config.enabled ? 'bg-emerald-500' : 'bg-zinc-800'
-              )}
-            >
-              <div
-                className={cn(
-                  'absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform',
-                  config.enabled ? 'translate-x-5.5 left-0' : 'translate-x-0.5 left-0'
-                )}
-              />
-            </button>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="text-sm font-medium text-zinc-100">Calcolo dinamico (Müller + Salute)</div>
+          <div className="text-xs text-zinc-500">
+            {config.enabled
+              ? `${MODEL_LABELS[metabolism.bmrModelUsed]} · media ${config.bmrWindowDays}gg · ${biometricLogs.length} gg in archivio`
+              : 'Disattivato · usa target statico'}
           </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleToggleDynamic}
+          aria-label="Attiva calcolo dinamico"
+          className={cn(
+            'w-11 h-6 rounded-full transition-colors relative shrink-0',
+            config.enabled ? 'bg-emerald-500' : 'bg-zinc-800'
+          )}
+        >
+          <div
+            className={cn(
+              'absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform',
+              config.enabled ? 'translate-x-5.5 left-0' : 'translate-x-0.5 left-0'
+            )}
+          />
+        </button>
+      </div>
 
           {/* Riepilogo medie mobili */}
           <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/[0.05] tabular-nums">
@@ -510,8 +494,6 @@ export const DynamicMetabolismSection: React.FC<DynamicMetabolismSectionProps> =
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
     </div>
   );
 };

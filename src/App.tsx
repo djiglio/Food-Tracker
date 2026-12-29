@@ -7,7 +7,6 @@ import { useBiometricsStore } from './store/biometricsStore';
 import { auth, listenToAuthStatus, resolveAuthRedirect } from './services/firebase';
 import { downloadCloudToLocal, triggerDebouncedSync } from './services/sync';
 
-import Onboarding from './features/metabolic-engine/Onboarding';
 import ProfileDashboard from './features/metabolic-engine/ProfileDashboard';
 import DiaryDashboard from './features/diary/DiaryDashboard';
 import SearchDashboard from './features/search/SearchDashboard';
@@ -90,11 +89,11 @@ const App: React.FC = () => {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/onboarding" element={<Onboarding />} />
+        <Route path="/onboarding" element={<Navigate to="/profile" replace />} />
         
         <Route element={<Layout />}>
           {/* Rotta principale: Diario Alimentare */}
-          <Route path="/" element={profile ? <DiaryDashboard /> : <Navigate to="/onboarding" replace />} />
+          <Route path="/" element={profile ? <DiaryDashboard /> : <Navigate to="/profile" replace />} />
           
           <Route path="/search" element={<SearchDashboard />} />
           
