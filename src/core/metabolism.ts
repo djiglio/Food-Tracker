@@ -231,7 +231,9 @@ export function computeSmoothedBiometrics(
   bodyFatOffsetPct = 0
 ): SmoothedBiometrics {
   const windowStart = addDaysToDateStr(targetDate, -(windowDays - 1));
-  const activityStart = addDaysToDateStr(targetDate, -6);
+  // Media mobile attività sui 7 giorni precedenti, escluso targetDate ("oggi")
+  const activityStart = addDaysToDateStr(targetDate, -7);
+  const activityEnd = addDaysToDateStr(targetDate, -1);
 
   const upToTarget = logs
     .filter((l) => l.date <= targetDate)
@@ -275,7 +277,11 @@ export function computeSmoothedBiometrics(
   }
 
   const activityWindow = upToTarget.filter(
-    (l) => l.date >= activityStart && typeof l.activeEnergyKcal === 'number' && l.activeEnergyKcal >= 0
+    (l) =>
+      l.date >= activityStart &&
+      l.date <= activityEnd &&
+      typeof l.activeEnergyKcal === 'number' &&
+      l.activeEnergyKcal > 0
   );
   const rolling7dActiveKcal =
     activityWindow.length > 0
@@ -432,7 +438,7 @@ export function computeDynamicDailyMetabolism(params: {
     if (typeof smoothed.rolling7dActiveKcal === 'number') {
       rawActiveKcal = smoothed.rolling7dActiveKcal;
       activeEnergySource = 'rolling_7d';
-    } else if (typeof dayLog?.activeEnergyKcal === 'number') {
+    } else if (typeof dayLog?.activeEnergyKcal === 'number' && dayLog.activeEnergyKcal > 0) {
       rawActiveKcal = dayLog.activeEnergyKcal;
       activeEnergySource = 'day_sync';
     } else {
@@ -440,7 +446,7 @@ export function computeDynamicDailyMetabolism(params: {
       activeEnergySource = 'static_multiplier';
     }
   } else {
-    if (typeof dayLog?.activeEnergyKcal === 'number') {
+    if (typeof dayLog?.activeEnergyKcal === 'number' && dayLog.activeEnergyKcal > 0) {
       rawActiveKcal = dayLog.activeEnergyKcal;
       activeEnergySource = 'day_sync';
     } else if (typeof smoothed.rolling7dActiveKcal === 'number') {

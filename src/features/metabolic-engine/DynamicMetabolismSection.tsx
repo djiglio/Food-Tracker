@@ -54,6 +54,7 @@ export const DynamicMetabolismSection: React.FC<DynamicMetabolismSectionProps> =
   const todayLog = biometricLogs.find((l) => l.date === todayStr);
 
   const [showManualForm, setShowManualForm] = useState(false);
+  const [showHistoryLogs, setShowHistoryLogs] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
@@ -202,7 +203,7 @@ export const DynamicMetabolismSection: React.FC<DynamicMetabolismSectionProps> =
                 {metabolism.activeEnergySource === 'day_sync'
                   ? 'Attive oggi'
                   : metabolism.activeEnergySource === 'rolling_7d'
-                    ? 'Attive (7gg)'
+                    ? `Attive (${smoothed.rolling7dActiveSamplesCount}gg prec.)`
                     : 'Attive (stima)'}
               </div>
               <div className="text-sm font-semibold text-zinc-100 mt-0.5">
@@ -290,6 +291,43 @@ export const DynamicMetabolismSection: React.FC<DynamicMetabolismSectionProps> =
                 Salva misure di oggi ({todayStr})
               </Button>
             </form>
+          )}
+
+          {/* Storico ultimi giorni sincronizzati */}
+          {biometricLogs.length > 0 && (
+            <div className="pt-2 border-t border-white/[0.05]">
+              <button
+                type="button"
+                onClick={() => setShowHistoryLogs((v) => !v)}
+                className="w-full flex items-center justify-between text-xs font-medium text-zinc-400 hover:text-zinc-200"
+              >
+                <span>Ultimi dati sincronizzati ({Math.min(biometricLogs.length, 7)} gg)</span>
+                {showHistoryLogs ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              </button>
+              {showHistoryLogs && (
+                <div className="mt-2 space-y-1.5 text-xs tabular-nums">
+                  {[...biometricLogs]
+                    .sort((a, b) => b.date.localeCompare(a.date))
+                    .slice(0, 7)
+                    .map((log) => (
+                      <div
+                        key={log.date}
+                        className="flex items-center justify-between px-2.5 py-2 rounded-lg bg-[#18181c] border border-white/[0.05]"
+                      >
+                        <span className="text-zinc-300 font-medium">{log.date}</span>
+                        <span className="text-zinc-400">
+                          {log.weightKg !== undefined ? `${log.weightKg} kg` : '—'}
+                          {log.bodyFatPct !== undefined ? ` · ${log.bodyFatPct}%` : ''}
+                          {' · '}
+                          <span className="text-zinc-200 font-medium">
+                            {log.activeEnergyKcal !== undefined ? `${log.activeEnergyKcal} kcal` : '—'}
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
           )}
 
           {/* Parametri avanzati e calibrazione */}
