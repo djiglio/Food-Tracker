@@ -4,7 +4,7 @@ import Layout from './components/layout/Layout';
 import { initDB } from './services/db';
 import { useUserStore } from './store/userStore';
 import { useBiometricsStore } from './store/biometricsStore';
-import { listenToAuthStatus, resolveAuthRedirect } from './services/firebase';
+import { auth, listenToAuthStatus, resolveAuthRedirect } from './services/firebase';
 import { downloadCloudToLocal, triggerDebouncedSync } from './services/sync';
 
 import Onboarding from './features/metabolic-engine/Onboarding';
@@ -38,6 +38,26 @@ const App: React.FC = () => {
       }
     });
 
+    let lastCloudSyncMs = 0;
+    let isSyncInFlight = false;
+    const FOREGROUND_SYNC_COOLDOWN_MS = 2 * 60 * 1000;
+
+    const runCloudRefresh = async (force = false) => {
+      if (!auth.currentUser || isSyncInFlight) return;
+      const now = Date.now();
+      if (!force && now - lastCloudSyncMs < FOREGROUND_SYNC_COOLDOWN_MS) return;
+
+      isSyncInFlight = true;
+      try {
+        await downloadCloudToLocal();
+        lastCloudSyncMs = Date.now();
+      } catch (error) {
+        console.error('Errore refresh automatico dal cloud', error);
+      } finally {
+        isSyncInFlight = false;
+      }
+    };
+
     // Completa eventuale flusso OAuth da redirect (es. iOS PWA)
     resolveAuthRedirect().catch(console.error);
 
@@ -46,13 +66,24 @@ const App: React.FC = () => {
       if (user) {
         console.log("Utente loggato:", user.email);
         // Scarica i dati al primo login
-        await downloadCloudToLocal();
+        await runCloudRefresh(true);
       }
     });
+
+    const handleForegroundSync = () => {
+      if (document.visibilityState === 'visible') {
+        void runCloudRefresh(false);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleForegroundSync);
+    window.addEventListener('focus', handleForegroundSync);
 
     return () => {
       unsubscribeStore();
       unsubscribeAuth();
+      document.removeEventListener('visibilitychange', handleForegroundSync);
+      window.removeEventListener('focus', handleForegroundSync);
     };
   }, []);
 
